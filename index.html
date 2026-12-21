@@ -62,12 +62,12 @@ nav{padding:0 4px}
   <g id="layer"></g>
 </svg>
 <nav>
-  <button id="drawBtn" aria-pressed="false" aria-label="Draw lines" title="Draw lines"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg></button>
-  <button id="dash" aria-pressed="true" aria-label="Dotted or solid line" title="Dotted or solid line"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="dp" d="M3 21L21 3" stroke-dasharray="2 4"/></svg></button>
-  <button id="undo" aria-label="Undo line" title="Undo line"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-2"/></svg></button>
+  <button id="drawBtn" aria-pressed="false" aria-label="Draw lines" title="Draw lines"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/><path id="pl" d="M4 22.5h16" style="display:none"/></svg></button>
+    <button id="undo" aria-label="Undo line" title="Undo line"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-2"/></svg></button>
   <button id="clear" aria-label="Clear lines" title="Clear lines"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15L14 5l6 6-9 9H8zM9 10l6 6M11 20h10"/></svg></button>
   <button id="addR" aria-label="Add home player" title="Add home player"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:var(--home);stroke:#fff;stroke-width:1.5"/><path d="M12 7v10M7 12h10" style="stroke:var(--homei)"/></svg></button>
-  <button id="addB" aria-label="Add away player" title="Add away player"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:var(--away);stroke:#fff;stroke-width:1.5"/><path d="M12 7v10M7 12h10" style="stroke:var(--awayi)"/></svg></button>
+  <button id="addB" aria-label="Add away player" title="Add away player"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:var(--away);stroke:#fff;stroke-width:1.5"/><rect id="abSq" x="2" y="2" width="20" height="20" rx="3" style="fill:var(--away);stroke:#fff;stroke-width:1.5;display:none"/><path d="M12 7v10M7 12h10" style="stroke:var(--awayi)"/></svg></button>
+  <button id="addG" aria-label="Add goalkeeper" title="Add goalkeeper"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:var(--gk);stroke:#fff;stroke-width:1.5"/><path d="M12 7v10M7 12h10" style="stroke:var(--gki)"/></svg></button>
   <button id="bin" aria-label="Drag a player here to remove" title="Drag a player here to remove"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
   <button id="reset" aria-label="Reset players" title="Reset players"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8 9 9 0 00-6 3L4 9M4 3v6h6"/></svg></button>
   <button id="wipe" aria-label="Clear all players" title="Clear all players"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-9 14-9 14 0M16 8l6 6M22 8l-6 6"/></svg></button>
@@ -79,8 +79,10 @@ nav{padding:0 4px}
   <label>Team size<select id="team"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
   <label>Home colour<input type="color" id="home"></label>
   <label>Away colour<input type="color" id="away"></label>
+  <label>Goalkeeper colour<input type="color" id="gk"></label>
   <label>Player size<input type="range" id="size" min="0.6" max="1.8" step="0.1"></label>
   <label>Ball size<input type="range" id="ballSize" min="0.6" max="2.2" step="0.1"></label>
+  <label>Accessibility: different shapes for each team<input type="checkbox" id="shapes"></label>
   <label>Show numbers<input type="checkbox" id="nums"></label>
   <label>Pitch<select id="layout"><option value="full">Full markings</option><option value="half">Halfway line</option><option value="boxes">Halfway and boxes</option></select></label>
   <button type="button" id="done">Done</button>
@@ -89,10 +91,11 @@ nav{padding:0 4px}
 const KEY='tactic-board', NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('pitch'), layer=document.getElementById('layer'), bin=document.getElementById('bin');
 const SKEY='tactic-board-settings';
-let cfg={home:'#d7263d',away:'#1d4ed8',size:1,ballSize:1,nums:false,layout:'boxes',team:11};
+let cfg={home:'#1d4ed8',away:'#d7263d',gk:'#111111',size:1,ballSize:1,nums:false,shapes:false,layout:'boxes',team:11};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(SKEY)))}catch(e){}
+if(cfg.home==='#d7263d'&&cfg.away==='#1d4ed8'){cfg.home='#1d4ed8';cfg.away='#d7263d'}
 function inkFor(h){const n=parseInt(h.slice(1),16);return (n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114>150?'#111':'#fff'}
-function colours(t){if(t==='ball')return ['#fff','#111'];const c=t==='r'?cfg.home:cfg.away;return [c,inkFor(c)]}
+function colours(t){if(t==='ball')return ['#fff','#111'];const c=t==='r'?cfg.home:t==='g'?cfg.gk:cfg.away;return [c,inkFor(c)]}
 let pieces;
 function defaults(){
   let f=[[34,101],[9,87],[24,90],[44,90],[59,87],[17,74],[34,77],[51,74],[13,61],[34,58],[55,61]];
@@ -101,8 +104,8 @@ function defaults(){
     f=[[34,101],...rows.flatMap((m,r)=>Array.from({length:m},(_,i)=>[68*(i+1)/(m+1),88-r*30/(rows.length-1)]))];
   }
   return [
-    ...f.map(([x,y],i)=>({t:'r',n:i+1,x,y})),
-    ...f.map(([x,y],i)=>({t:'b',n:i+1,x:68-x,y:105-y})),
+    ...f.map(([x,y],i)=>({t:i?'r':'g',n:i+1,x,y})),
+    ...f.map(([x,y],i)=>({t:i?'b':'g',n:i+1,x:68-x,y:105-y})),
     {t:'ball',x:34,y:52.5}
   ];
 }
@@ -147,7 +150,7 @@ function draw(){
   pieces.forEach(p=>{
     const g=el('g',{class:'p'}), [fill,ink]=colours(p.t), ball=p.t==='ball';
     const k=ball?cfg.ballSize:cfg.size, s=el('g',{transform:`scale(${k})`});
-    s.append(el('circle',{r:Math.max(ball?1.8:3.4,4.5/k),fill:'transparent'}), el('circle',{r:ball?1.8:3.4,fill,stroke:ink,'stroke-width':.5}));
+    s.append(el('circle',{r:Math.max(ball?1.8:3.4,4.5/k),fill:'transparent'}), (cfg.shapes&&p.t==='b'?el('rect',{x:-3,y:-3,width:6,height:6,rx:.9,fill,stroke:ink,'stroke-width':.25}):el('circle',{r:ball?1.8:3.4,fill,stroke:ink,'stroke-width':.25})));
     if(!ball&&cfg.nums){const t=el('text',{fill:ink});t.textContent=p.n;s.append(t)}
     g.append(s);place(g,p);layer.append(g);
     let off=null;
@@ -175,19 +178,26 @@ function draw(){
 }
 function add(t){
   const used=pieces.filter(p=>p.t===t).map(p=>p.n);
-  let n=1;while(used.includes(n))n++;
+  let n=2;while(used.includes(n))n++;
   const col=(n-1)%9, row=Math.floor((n-1)/9)*8;
   pieces.push({t,n,x:5+col*7.25,y:t==='r'?60+row:45-row});
   draw();save();
 }
+document.getElementById('addG').onclick=()=>{
+  const c=pieces.filter(p=>p.t==='g').length;
+  pieces.push({t:'g',n:1,x:34+Math.floor(c/2)*8,y:c%2?35:70});draw();save()};
 document.getElementById('addR').onclick=()=>add('r');
 document.getElementById('addB').onclick=()=>add('b');
 document.getElementById('reset').onclick=()=>{pieces=defaults();draw();save()};
 const $=id=>document.getElementById(id), lines=$('lines');
-let drawing=false, dotted=true, path=null;
+let drawing=false, dotted=true, path=null, mode=0;
 function press(b,on){b.setAttribute('aria-pressed',on)}
-$('drawBtn').onclick=e=>{drawing=!drawing;press(e.currentTarget,drawing);svg.classList.toggle('drawing',drawing)};
-$('dash').onclick=e=>{dotted=!dotted;press(e.currentTarget,dotted)};
+$('drawBtn').onclick=e=>{
+  mode=(mode+1)%3;drawing=mode>0;dotted=mode===1;
+  press(e.currentTarget,drawing);svg.classList.toggle('drawing',drawing);
+  const pl=$('pl');pl.style.display=drawing?'':'none';
+  pl.setAttribute('stroke-dasharray',dotted?'.1 3.5':'none');
+};
 const LKEY='tactic-board-lines';
 function saveLines(){try{localStorage.setItem(LKEY,JSON.stringify([...lines.children].map(l=>[l.getAttribute('d'),l.hasAttribute('stroke-dasharray')])))}catch(e){}}
 function addLine(d,dash){const l=el('path',{d});if(dash)l.setAttribute('stroke-dasharray','.1 1.8');lines.append(l);return l}
@@ -206,7 +216,9 @@ svg.addEventListener('pointermove',e=>{
 });
 ['pointerup','pointercancel'].forEach(n=>svg.addEventListener(n,()=>{if(path){path=null;saveLines()}}));
 function layout(){
-  for(const k of ['home','away']){
+  document.querySelector('#addB circle').style.display=cfg.shapes?'none':'';
+  document.getElementById('abSq').style.display=cfg.shapes?'':'none';
+  for(const k of ['home','away','gk']){
     document.body.style.setProperty('--'+k,cfg[k]);
     document.body.style.setProperty('--'+k+'i',inkFor(cfg[k]));
   }
@@ -216,7 +228,7 @@ function layout(){
   $('half').setAttribute('d',full?'M0 52.5H68':'M-999 52.5H1067');
 }
 $('wipe').onclick=()=>{pieces=pieces.filter(p=>p.t==='ball');draw();save()};
-['team','home','away','size','ballSize','nums','layout'].forEach(k=>{
+['team','home','away','gk','size','ballSize','nums','shapes','layout'].forEach(k=>{
   const i=$(k), prop=i.type==='checkbox'?'checked':'value';
   i[prop]=cfg[k];
   i.oninput=()=>{
